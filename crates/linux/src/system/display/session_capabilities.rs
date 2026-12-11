@@ -14,7 +14,7 @@ use super::endpoint_socket;
 use super::finished;
 use super::session_generation::failure;
 use super::session_services::{Facts, Service, ServiceMemo, read_live};
-use crate::system::shell::extension::{ExtensionMemo, ExtensionState, ShellWindow};
+use crate::system::shell::extension::{Extension, ExtensionMemo};
 use crate::system::x11::MonitorFault;
 
 pub(crate) const DISPLAY_VARIABLE: &str = "DISPLAY";
@@ -327,14 +327,9 @@ impl SessionCapabilities {
         self.facts_of(&Service::ALL, deadline)
     }
 
-    /// The GNOME Shell extension's state in this epoch; off Wayland it is never asked.
-    pub(crate) fn extension(&self, deadline: Deadline) -> ExtensionState {
-        self.extension.state(self, deadline)
-    }
-
-    /// Every window the extension reports, or `None` where it is not connected.
-    pub(crate) fn shell_windows(&self, deadline: Deadline) -> Option<Vec<ShellWindow>> {
-        self.extension.windows(self, deadline)
+    /// The GNOME Shell extension as this epoch sees it; off Wayland it is never asked.
+    pub(crate) fn extension(&self) -> Extension<'_> {
+        Extension::new(self, &self.extension)
     }
 }
 

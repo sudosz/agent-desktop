@@ -14,6 +14,7 @@ use crate::system::display::display_error::display_cause_error;
 use crate::system::display::session_capabilities::SessionCapabilities;
 use crate::system::display::session_route::{Intent, Refusal, Route, route_for};
 use crate::system::display::session_services::Facts;
+use crate::system::shell::extension::cursor_request::cursor_request;
 
 #[path = "cursor_overlay_capture.rs"]
 mod capture;
@@ -54,6 +55,9 @@ pub(super) fn connect(display: &str) -> Result<(RustConnection, usize), AdapterE
     Ok((connection, index))
 }
 
+/// Draws one overlay control: through the display's renderer on X11, and on
+/// a Wayland desktop through the GNOME Shell extension where it is connected.
+/// Anywhere else the overlay is not drawn.
 pub(crate) fn update(control: &CursorOverlayControl) -> Result<(), AdapterError> {
     control.validate()?;
     let deadline = Deadline::after(4_000)?;
@@ -64,7 +68,17 @@ pub(crate) fn update(control: &CursorOverlayControl) -> Result<(), AdapterError>
             crate::system::overlay::renderer::client::update(display, control, deadline)
         }
         Route::Unavailable(Refusal::NoDisplay(cause)) => Err(display_cause_error(&cause)),
+        _ if caps
+            .extension()
+            .update_cursor(&cursor_request(control), deadline)? =>
+        {
+            Ok(())
+        }
         _ => Err(AdapterError::not_supported("cursor overlay on Wayland")
+            .with_suggestion(
+                "On GNOME, install and enable the agent-desktop GNOME Shell extension \
+                 (agent-desktop@agent-browser) to draw the overlay",
+            )
             .with_details(serde_json::json!({"rendered": false, "cause": "wayland_session"}))),
     }
 }

@@ -166,7 +166,7 @@ fn with_capturer<T>(
         | Route::WlClipboardTool
         | Route::WlDataControl
         | Route::Unknown
-        | Route::Unavailable(_) => run(&cx),
+        | Route::Unavailable(_) => caps.extension().while_held(deadline, || run(&cx)),
     }
 }
 
