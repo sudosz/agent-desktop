@@ -35,7 +35,7 @@ fn transient_probe_preserves_connected_owner() {
     memo.keep(Seen::Probed(ExtensionState::Connected), ":1.5".into());
     memo.keep(Seen::Transient, String::new());
     assert_eq!(
-        memo.kept(),
+        memo.0.lock().unwrap().clone(),
         Some((ExtensionState::Connected, ":1.5".into()))
     );
 }
