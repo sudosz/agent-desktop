@@ -14,6 +14,7 @@ use super::endpoint_socket;
 use super::finished;
 use super::session_generation::failure;
 use super::session_services::{Facts, Service, ServiceMemo, read_live};
+use crate::system::shell::extension::{ExtensionMemo, ExtensionState};
 use crate::system::x11::MonitorFault;
 
 pub(crate) const DISPLAY_VARIABLE: &str = "DISPLAY";
@@ -73,6 +74,7 @@ pub(crate) struct SessionCapabilities {
     xwayland: Option<String>,
     x11_answer: AtomicBool,
     services: ServiceMemo,
+    extension: ExtensionMemo,
 }
 
 pub(super) struct Memo(Mutex<Option<Arc<SessionCapabilities>>>);
@@ -209,6 +211,7 @@ impl SessionCapabilities {
             xwayland,
             x11_answer: AtomicBool::new(false),
             services: ServiceMemo::new(),
+            extension: ExtensionMemo::new(),
         }
     }
 
@@ -228,6 +231,7 @@ impl SessionCapabilities {
             xwayland: xwayland.map(str::to_owned),
             x11_answer: AtomicBool::new(false),
             services: ServiceMemo::new(),
+            extension: ExtensionMemo::new(),
         }
     }
 
@@ -321,6 +325,11 @@ impl SessionCapabilities {
     /// The service facts of this epoch, each read once it is settled.
     pub(crate) fn facts(&self, deadline: Deadline) -> Facts {
         self.facts_of(&Service::ALL, deadline)
+    }
+
+    /// The GNOME Shell extension's state in this epoch; off Wayland it is never asked.
+    pub(crate) fn extension(&self, deadline: Deadline) -> ExtensionState {
+        self.extension.state(self, deadline)
     }
 }
 
