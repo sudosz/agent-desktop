@@ -1,4 +1,5 @@
 use super::*;
+use crate::system::shell::extension::shell_window::StagePlace;
 use crate::system::window::native_correlation::NativeCorrelation;
 use crate::tree::placement::transform::{Space, Transform};
 use crate::tree::test_support::helpers::read_of;
@@ -93,4 +94,33 @@ fn a_global_toolkit_without_a_measured_frame_keeps_its_own_rectangles() {
     let mut frame = read_at((27, 46, 400, 748), Vec::new());
     place_global(&mut frame, None);
     assert_eq!(rect(&frame), Some((27, 46, 400, 748)));
+}
+
+#[test]
+fn a_native_wayland_frame_the_compositor_placed_starts_at_its_transform_origin() {
+    let frame = Extents {
+        x: 50,
+        y: 32,
+        width: 900,
+        height: 747,
+    };
+    let space = Extents {
+        x: 24,
+        y: 9,
+        width: 900,
+        height: 747,
+    };
+    let mut state = SurfaceState::for_test(NativeCorrelation::Incomplete);
+    state.transport = crate::system::window::surface_state::SurfaceTransport::WaylandNative;
+    state.placement = Placement::Known {
+        visible: frame,
+        shadow: (26, 23, 26, 29),
+        transform: Transform::on_stage(1, StagePlace { frame, space }),
+    };
+    let place = place_from(&state).expect("the compositor placed the frame");
+    assert_eq!(place.origin, (24, 9));
+    assert_eq!(place.drawn, Some(frame));
+    assert_eq!(place.scale, Quarter::UNIT);
+    state.transport = crate::system::window::surface_state::SurfaceTransport::Unknown;
+    assert_eq!(place_from(&state), None);
 }
